@@ -6,6 +6,7 @@ import { t, Language } from '../i18n';
 import { Student, Payment } from '../types';
 import { CLASSES } from '../data/classes';
 import { formatMontant, getCycleFromClasse, getEcolageFromClasse } from '../utils/helpers';
+import { computePaymentStatus } from '../utils/paymentStatus';
 import {
   Search,
   Upload,
@@ -328,7 +329,7 @@ export default function Students() {
             >
               <option value="">{t(lang, 'students.filterStatus') || 'Tous les statuts'}</option>
               <option value="solde">{t(lang, 'students.statusPaid') || 'Soldé'}</option>
-              <option value="nonsolde">{t(lang, 'students.statusUnpaid') || 'Non Soldé'}</option>
+              <option value="nonsolde">{t(lang, 'payments.statusUnsettled') || 'Non soldé'}</option>
             </select>
           </div>
         </div>
@@ -418,19 +419,28 @@ export default function Students() {
                       {student.restant === 0 ? '—' : formatMoney(student.restant)}
                     </td>
                     <td className="py-3 sm:py-4 px-3 sm:px-4 text-center">
-                      {student.restant === 0 ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
-                          ✓ {t(lang, 'students.statusPaid') || 'Soldé'}
-                        </span>
-                      ) : student.dejaPaye > 0 ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
-                          {t(lang, 'students.statusPartial') || 'Partiel'}
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
-                          {t(lang, 'students.statusUnpaid') || 'Non payé'}
-                        </span>
-                      )}
+                      {(() => {
+                        const canonicalStatus = computePaymentStatus(student.dejaPaye, student.ecolage);
+                        if (canonicalStatus === 'Soldé') {
+                          return (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                              ✓ {t(lang, 'students.statusPaid') || 'Soldé'}
+                            </span>
+                          );
+                        }
+                        if (canonicalStatus === 'Partiel') {
+                          return (
+                            <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
+                              {t(lang, 'students.statusPartial') || 'Partiel'}
+                            </span>
+                          );
+                        }
+                        return (
+                          <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                            {t(lang, 'students.statusUnpaid') || 'Non payé'}
+                          </span>
+                        );
+                      })()}
                     </td>
                     <td className="py-3 sm:py-4 px-3 sm:px-4">
                       <div className="flex items-center justify-center gap-0.5 sm:gap-1">

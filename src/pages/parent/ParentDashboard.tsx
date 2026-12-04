@@ -21,6 +21,8 @@ import type { Language } from '../../i18n';
 import { DonationCampaign } from '../../types';
 import { API_BASE_URL } from '../../config';
 import { parseResponse } from '../../services/apiHelpers';
+import { formatMontant } from '../../utils/helpers';
+import { computePaymentStatus } from '../../utils/paymentStatus';
 import { requestNotificationPermission } from '../../utils/capacitorNotifications';
 
 // â”€â”€ Types â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
@@ -121,15 +123,13 @@ const ChildCard: React.FC<ChildCardProps> = ({
 
     const rawDejaPaye = Number(child.dejaPaye !== undefined ? child.dejaPaye : (child.deja_paye !== undefined ? child.deja_paye : 0));
     const dejaPaye = isNaN(rawDejaPaye) ? 0 : Math.max(0, rawDejaPaye);
-    const ecolage = Number(child.ecolage !== undefined ? child.ecolage : 0);
-    const restant = Number(child.restant !== undefined ? child.restant : Math.max(0, ecolage - dejaPaye));
+    const rawEcolage = Number(child.ecolage !== undefined ? child.ecolage : 0);
+    const ecolage = isNaN(rawEcolage) ? 0 : Math.max(0, rawEcolage);
+    const rawRestant = Number(child.restant !== undefined ? child.restant : Math.max(0, ecolage - dejaPaye));
+    const restant = isNaN(rawRestant) ? Math.max(0, ecolage - dejaPaye) : Math.max(0, rawRestant);
     const pctPaye = ecolage > 0 ? Math.min(Math.round((dejaPaye / ecolage) * 100), 100) : 0;
-    const tropPercu = dejaPaye > ecolage && ecolage > 0 ? dejaPaye - ecolage : 0;
-    const financialStatus = child.status || (
-        ecolage === 0 ? 'Soldé' :
-        dejaPaye >= ecolage ? 'Soldé' :
-        dejaPaye > 0 ? 'Partiel' : 'Non payé'
-    );
+    const tropPercu = dejaPaye > ecolage && ecolage >= 0 ? dejaPaye - ecolage : 0;
+    const financialStatus = child.status || computePaymentStatus(dejaPaye, ecolage);
 
     return (
         <div className="bg-white dark:bg-slate-900 rounded-[28px] border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden transition-all hover:shadow-lg">
@@ -207,6 +207,13 @@ const ChildCard: React.FC<ChildCardProps> = ({
                                     {restant > 0 ? restant.toLocaleString() : '0'} {currency}
                                 </p>
                             </div>
+                            {tropPercu > 0 && (
+                                <div className="rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 px-3 py-2">
+                                    <p className="text-[11px] font-bold text-blue-700 dark:text-blue-300">
+                                        {t(language as Language, 'parentDashboard.overpaymentNoticed', { amount: formatMontant(tropPercu, currency) }) || `Trop-perçu constaté : ${formatMontant(tropPercu, currency)}`}
+                                    </p>
+                                </div>
+                            )}
                             {restant > 0 && parentPackAccess[child.id]?.state === 'PACK_SUSPENDED' && (
                                 <button
                                     onClick={() => openPaymentModal(child.id)}
@@ -558,9 +565,9 @@ export const ParentDashboard: React.FC = () => {
         return acc + (isNaN(sPaye) ? 0 : Math.max(0, sPaye));
     }, 0);
     const totalRestant = children.reduce((acc, s) => {
-        const sEcolage = Number(s.ecolage || 0);
+        const sEcolage = Math.max(0, Number(s.ecolage || 0));
         const sPaye = Number(s.dejaPaye !== undefined ? s.dejaPaye : (s.deja_paye !== undefined ? s.deja_paye : 0));
-        const sRestant = s.restant !== undefined ? Number(s.restant) : Math.max(0, sEcolage - sPaye);
+        const sRestant = s.restant !== undefined ? Math.max(0, Number(s.restant)) : Math.max(0, sEcolage - Math.max(0, sPaye));
         return acc + sRestant;
     }, 0);
     const totalPctPaye = totalEcolage > 0 ? Math.min(100, Math.round((totalDejaPaye / totalEcolage) * 100)) : 0;

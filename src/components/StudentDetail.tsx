@@ -158,7 +158,7 @@ export const StudentDetail: React.FC<Props> = ({ student, onClose }) => {
             </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-100 text-red-800 rounded-full text-xs font-bold border border-red-300">
-              <AlertTriangle className="w-3.5 h-3.5" /> {t(language, 'students.statusUnpaid') || 'Non Soldé'}
+              <AlertTriangle className="w-3.5 h-3.5" /> {t(language, 'payments.statusUnsettled') || 'Non Soldé'}
             </span>
           )}
 

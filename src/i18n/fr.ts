@@ -407,7 +407,7 @@ export const fr = {
     "status": "Statut",
     "statusPaid": "Soldé",
     "statusPartial": "Partiel",
-    "statusUnpaid": "Non soldé",
+    "statusUnpaid": "Non payé",
     "male": "Masculin",
     "female": "Féminin",
     "repeating": "Redoublant",
@@ -731,6 +731,7 @@ export const fr = {
     ]
   },
   "analytics": {
+    "thresholdIndicator": "Indicateur : seuil ≥ {threshold}%",
     "noData": "Aucune donnée à analyser",
     "importPrompt": "Importez des données ou ajoutez des élèves pour voir les analyses.",
     "title": "Analyses Financières",
@@ -1299,6 +1300,7 @@ export const fr = {
     "understoodBtn": "Compris"
   },
   "parentDashboard": {
+    "overpaymentNoticed": "Trop-perçu constaté : {amount}",
     "downloadInvoice": "Télécharger la facture",
     "unlinkChild": "Retirer cet enfant",
     "tuition": "Scolarité",

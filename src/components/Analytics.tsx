@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useStore } from '../store/useStore';
-import { formatMontant, calculateClassStats, getStatusPaiement } from '../utils/helpers';
+import { formatMontant, calculateClassStats } from '../utils/helpers';
+import { computePaymentStatus, isSeuilAtteint, CanonicalPaymentStatus } from '../utils/paymentStatus';
 import { t, Language } from '../i18n';
 import {
   BarChart,
@@ -30,6 +31,51 @@ import {
   BarChart3
 } from 'lucide-react';
 
+export interface AnalyticsStatusSummary {
+  distribution: Array<{ name: string; status: CanonicalPaymentStatus; value: number; color: string }>;
+  counts: { solde: number; partiel: number; nonPaye: number };
+  seuilAtteintPartiels: number;
+}
+
+export function computeAnalyticsStatusSummary(
+  students: Array<{ dejaPaye?: number | null; ecolage?: number | null }>,
+  seuilPourcent: number = 70,
+  labels: { solde: string; partiel: string; nonPaye: string } = {
+    solde: 'Soldé',
+    partiel: 'Partiel',
+    nonPaye: 'Non payé'
+  }
+): AnalyticsStatusSummary {
+  let solde = 0;
+  let partiel = 0;
+  let nonPaye = 0;
+  let seuilAtteintPartiels = 0;
+
+  students.forEach((s) => {
+    const status = computePaymentStatus(s.dejaPaye, s.ecolage);
+    if (status === 'Soldé') {
+      solde++;
+    } else if (status === 'Partiel') {
+      partiel++;
+      if (isSeuilAtteint(Number(s.dejaPaye || 0), Number(s.ecolage || 0), seuilPourcent)) {
+        seuilAtteintPartiels++;
+      }
+    } else {
+      nonPaye++;
+    }
+  });
+
+  return {
+    distribution: [
+      { name: labels.solde, status: 'Soldé' as const, value: solde, color: '#22c55e' },
+      { name: labels.partiel, status: 'Partiel' as const, value: partiel, color: '#f59e0b' },
+      { name: labels.nonPaye, status: 'Non payé' as const, value: nonPaye, color: '#ef4444' }
+    ].filter((d) => d.value > 0),
+    counts: { solde, partiel, nonPaye },
+    seuilAtteintPartiels
+  };
+}
+
 export const Analytics = () => {
   const { students, settings, language } = useStore();
   const classStats = calculateClassStats(students);
@@ -53,27 +99,18 @@ export const Analytics = () => {
     });
   }, [students]);
 
-  // Répartition des statuts de paiement
-  const statusDistribution = useMemo(() => {
-    let solde = 0, trancheValidee = 0, tranchePartielle = 0, nonSolde = 0;
-    
-    students.forEach(s => {
-      const status = getStatusPaiement(s, settings.seuilDeuxiemeTranche);
-      switch (status) {
-        case 'solde': solde++; break;
-        case 'tranche_validee': trancheValidee++; break;
-        case 'tranche_partielle': tranchePartielle++; break;
-        case 'non_solde': nonSolde++; break;
-      }
+  const seuilPourcent = settings?.seuilDeuxiemeTranche ?? 70;
+
+  // Répartition des statuts de paiement canoniques (indépendante du seuil de 70 %)
+  const statusSummary = useMemo(() => {
+    return computeAnalyticsStatusSummary(students, seuilPourcent, {
+      solde: t(language as Language, 'students.statusPaid') || 'Soldé',
+      partiel: t(language as Language, 'students.statusPartial') || 'Partiel',
+      nonPaye: t(language as Language, 'students.statusUnpaid') || 'Non payé'
     });
-    
-    return [
-      { name: t(language as Language, 'students.statusPaid') || 'Soldé', value: solde, color: '#22c55e' },
-      { name: t(language as Language, 'students.statusPartial') || '2ème Tranche OK', value: trancheValidee, color: '#3b82f6' },
-      { name: t(language as Language, 'students.statusPartial') || 'Partiel', value: tranchePartielle, color: '#f59e0b' },
-      { name: t(language as Language, 'students.statusUnpaid') || 'Non soldé', value: nonSolde, color: '#ef4444' }
-    ].filter(d => d.value > 0);
-  }, [students, settings.seuilDeuxiemeTranche]);
+  }, [students, seuilPourcent, language]);
+
+  const statusDistribution = statusSummary.distribution;
 
   // Top 5 classes les plus solvables
   const topClasses = useMemo(() => {
@@ -232,6 +269,11 @@ export const Analytics = () => {
               <Tooltip />
             </PieChart>
           </ResponsiveContainer>
+          {statusSummary.seuilAtteintPartiels > 0 && (
+            <p className="mt-2 text-xs text-blue-700 bg-blue-50 rounded-lg px-3 py-1.5 text-center font-medium">
+              {t(language as Language, 'analytics.thresholdIndicator', { threshold: seuilPourcent }) || `Indicateur : seuil ≥ ${seuilPourcent}%`} ({statusSummary.seuilAtteintPartiels})
+            </p>
+          )}
           </div>
         </div>
       </div>
