@@ -320,4 +320,93 @@ describe('PHASE 3 — Tests Comportementaux React Réels : ParentDashboard (R01 
       expect(screen.getByText("Aucun enfant rattaché")).toBeTruthy();
     });
   });
+
+  // ── R11 à R14 : Affichage du trop-perçu et cas limites financiers (P2-3) ─
+  it('R11: Paiement inférieur à l’écolage (50 000 / 80 000) => Partiel, reste 30 000, sans trop-perçu', async () => {
+    vi.spyOn(parentApi, 'getDashboard').mockResolvedValue({
+      students: [syntheticChildActive as any]
+    });
+
+    render(<ParentDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Jean Paul DOSSOU/)).toBeTruthy();
+    });
+
+    expect(screen.getByText('Partiel')).toBeTruthy();
+    expect(screen.queryByText(/Trop-perçu constaté/i)).toBeNull();
+  });
+
+  it('R12: Paiement égal à l’écolage (80 000 / 80 000) => Soldé, reste 0 FCFA, sans trop-perçu', async () => {
+    vi.spyOn(parentApi, 'getDashboard').mockResolvedValue({
+      students: [{
+        ...syntheticChildActive,
+        ecolage: 80000,
+        dejaPaye: 80000,
+        deja_paye: 80000,
+        restant: 0,
+        status: 'Soldé',
+        statut: 'Soldé'
+      } as any]
+    });
+
+    render(<ParentDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Jean Paul DOSSOU/)).toBeTruthy();
+    });
+
+    expect(screen.getByText('Soldé')).toBeTruthy();
+    expect(screen.getAllByText('0 FCFA').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/Trop-perçu constaté/i)).toBeNull();
+  });
+
+  it('R13: Paiement supérieur à l’écolage (120 000 / 100 000) => Soldé, reste 0 FCFA, affiche Trop-perçu constaté : 20 000 FCFA', async () => {
+    vi.spyOn(parentApi, 'getDashboard').mockResolvedValue({
+      students: [{
+        ...syntheticChildActive,
+        ecolage: 100000,
+        dejaPaye: 120000,
+        deja_paye: 120000,
+        restant: -20000, // Vérifie aussi le clamp contre toute dette négative
+        status: 'Soldé',
+        statut: 'Soldé'
+      } as any]
+    });
+
+    render(<ParentDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Jean Paul DOSSOU/)).toBeTruthy();
+    });
+
+    expect(screen.getByText('Soldé')).toBeTruthy();
+    expect(screen.getAllByText('0 FCFA').length).toBeGreaterThanOrEqual(2);
+    expect(screen.queryByText(/-20/)).toBeNull();
+    expect(screen.getByText('Trop-perçu constaté : 20 000 FCFA')).toBeTruthy();
+    expect(screen.queryByText(/remboursement effectué|avoir comptable|crédit automatiquement utilisable/i)).toBeNull();
+  });
+
+  it('R14: Écolage nul valide (0 / 0) => Soldé, reste 0 FCFA, sans trop-perçu', async () => {
+    vi.spyOn(parentApi, 'getDashboard').mockResolvedValue({
+      students: [{
+        ...syntheticChildActive,
+        ecolage: 0,
+        dejaPaye: 0,
+        deja_paye: 0,
+        restant: 0,
+        status: 'Soldé',
+        statut: 'Soldé'
+      } as any]
+    });
+
+    render(<ParentDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Jean Paul DOSSOU/)).toBeTruthy();
+    });
+
+    expect(screen.getByText('Soldé')).toBeTruthy();
+    expect(screen.queryByText(/Trop-perçu constaté/i)).toBeNull();
+  });
 });

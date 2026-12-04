@@ -1,9 +1,20 @@
 import { useState } from 'react';
 import { useStore } from '../store/useStore';
-import { StatusPaiement } from '../types';
-import { formatMontant, getStatusPaiement, generateWhatsAppLink } from '../utils/helpers';
+import { formatMontant, generateWhatsAppLink } from '../utils/helpers';
+import { computePaymentStatus, isSeuilAtteint, CanonicalPaymentStatus } from '../utils/paymentStatus';
 import { generateReceipt, generateClassReport, generateNonSoldesReport } from '../utils/pdfService';
 import { t, Language } from '../i18n';
+
+export function getReportStudentFinancialBadges(
+  student: { dejaPaye?: number | null; ecolage?: number | null },
+  seuilPourcent: number = 70
+) {
+  const status = computePaymentStatus(student.dejaPaye, student.ecolage);
+  const seuilAtteint =
+    status === 'Partiel' &&
+    isSeuilAtteint(Number(student.dejaPaye || 0), Number(student.ecolage || 0), seuilPourcent);
+  return { status, seuilAtteint };
+}
 import {
   FileText,
   Receipt,
@@ -85,7 +96,7 @@ export const Reports = () => {
                   <p className="text-sm text-blue-600 mt-1">
                     {classStudents.length} {t(language as Language, 'dashboard.stats.totalStudents') || 'élèves'} •
                     {classStudents.filter(s => s.restant === 0).length} {t(language as Language, 'students.statusPaid') || 'soldés'} •
-                    {classStudents.filter(s => s.restant > 0).length} {t(language as Language, 'students.statusUnpaid') || 'non soldés'}
+                    {classStudents.filter(s => s.restant > 0).length} {(t(language as Language, 'payments.statusUnsettled') || 'non soldés').toLowerCase()}
                   </p>
                 </div>
 
@@ -109,18 +120,17 @@ export const Reports = () => {
                 {/* Liste des élèves de la classe */}
                 <div className="border rounded-lg max-h-64 overflow-y-auto">
                   {classStudents.map(student => {
-                    const status = getStatusPaiement(student, settings.seuilDeuxiemeTranche);
-                    const statusColors: Record<StatusPaiement, string> = {
-                      solde: 'bg-green-100 text-green-800',
-                      tranche_validee: 'bg-blue-100 text-blue-800',
-                      tranche_partielle: 'bg-yellow-100 text-yellow-800',
-                      non_solde: 'bg-red-100 text-red-800'
+                    const seuilPourcent = settings?.seuilDeuxiemeTranche ?? 70;
+                    const { status, seuilAtteint } = getReportStudentFinancialBadges(student, seuilPourcent);
+                    const statusColors: Record<CanonicalPaymentStatus, string> = {
+                      'Soldé': 'bg-green-100 text-green-800',
+                      'Partiel': 'bg-amber-100 text-amber-800',
+                      'Non payé': 'bg-red-100 text-red-800'
                     };
-                    const statusLabels: Record<StatusPaiement, string> = {
-                      solde: t(language as Language, 'students.statusPaid') || 'Soldé',
-                      tranche_validee: t(language as Language, 'students.statusPartial') || '2ème Tranche OK',
-                      tranche_partielle: t(language as Language, 'students.statusPartial') || 'Partiel',
-                      non_solde: t(language as Language, 'students.statusUnpaid') || 'Non soldé'
+                    const statusLabels: Record<CanonicalPaymentStatus, string> = {
+                      'Soldé': t(language as Language, 'students.statusPaid') || 'Soldé',
+                      'Partiel': t(language as Language, 'students.statusPartial') || 'Partiel',
+                      'Non payé': t(language as Language, 'students.statusUnpaid') || 'Non payé'
                     };
                     return (
                       <div
@@ -128,11 +138,16 @@ export const Reports = () => {
                         className="flex items-center justify-between p-3 border-b last:border-b-0 hover:bg-gray-50"
                       >
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <p className="font-medium text-sm">{student.nom} {student.prenom}</p>
                             <span className={`text-xs px-1.5 py-0.5 rounded ${statusColors[status]}`}>
                               {statusLabels[status]}
                             </span>
+                            {seuilAtteint && (
+                              <span className="text-[11px] px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 font-medium">
+                                ≥ {seuilPourcent}%
+                              </span>
+                            )}
                           </div>
                           <p className="text-xs text-gray-500">
                             {student.restant === 0 ? (

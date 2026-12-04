@@ -74,9 +74,18 @@ export function normalizePaymentStatus(
 }
 
 /**
+ * Indicateur complémentaire séparé pour le suivi d'un seuil de tranche (par défaut 70 %).
+ * Ne remplace jamais le statut financier officiel ('Non payé' | 'Partiel' | 'Soldé').
+ */
+export function isSeuilAtteint(dejaPaye: number, ecolage: number, seuilPourcent: number = 70): boolean {
+  if (ecolage <= 0) return true;
+  const safePaye = typeof dejaPaye === 'number' && !isNaN(dejaPaye) ? Math.max(0, dejaPaye) : 0;
+  return (safePaye / ecolage) * 100 >= seuilPourcent;
+}
+
+/**
  * Indicateur complémentaire séparé pour le suivi du seuil de 70% (ne remplace pas le statut).
  */
 export function isSeuil70Atteint(dejaPaye: number, ecolage: number): boolean {
-  if (ecolage <= 0) return true;
-  return (dejaPaye / ecolage) >= 0.7;
+  return isSeuilAtteint(dejaPaye, ecolage, 70);
 }
