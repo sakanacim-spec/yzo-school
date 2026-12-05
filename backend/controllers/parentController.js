@@ -384,14 +384,17 @@ async function getPresences(req, res) {
             .order('heure', { ascending: false });
 
         if (pErr) {
-            console.error('[getPresences] Error fetching presences:', pErr);
+            console.error('[getPresences] Error fetching presences:', typeof pErr.code === 'string' ? pErr.code : 'DB_ERROR');
             if (pErr.code === '42P01') {
                 return res.status(500).json({ error: 'Erreur de configuration : la table des présences de cet établissement est indisponible.' });
             }
             throw pErr;
         }
-    } catch (err) {
-        return res.status(500).json({ error: err.message });
+
+        return res.json({ presences: presences || [] });
+    } catch (_err) {
+        console.error('[getPresences] Internal error');
+        return res.status(500).json({ error: 'Erreur interne.' });
     }
 }
 

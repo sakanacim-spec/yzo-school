@@ -930,12 +930,16 @@ export const en = {
     "studentsAvailable": "student(s) available in the database",
     "noStudentsSynced": "⚠️ No students synchronized - Contact the administration.",
     "historyLoadError": "Unable to load history.",
+    "paymentsLoadError": "Unable to load payments.",
+    "presencesLoadError": "Unable to load attendance records.",
+    "paymentsPartialWarning": "Some payment data is unavailable for certain students.",
+    "presencesPartialWarning": "Some attendance data is unavailable for certain students.",
     "loadingHistory": "Loading your history...",
     "fullHistory": "Complete history",
     "child": "Child",
     "noPayment": "No payment.",
     "dateAndTime": "Date & Time",
-    "noPresence": "No scores."
+    "noPresence": "No attendance records."
   },
   "privacy": {
     "title": "Confidentiality Policy",

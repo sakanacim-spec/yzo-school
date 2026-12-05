@@ -923,12 +923,16 @@ export const de = {
     "studentsAvailable": "zu suchen Studierende(r) in der Datenbank verfügbar",
     "noStudentsSynced": "⚠️ Keine Schüler synchronisiert – Kontaktieren Sie die Verwaltung.",
     "historyLoadError": "Der Verlauf kann nicht geladen werden.",
+    "paymentsLoadError": "Zahlungen konnten nicht geladen werden.",
+    "presencesLoadError": "Anwesenheitsdaten konnten nicht geladen werden.",
+    "paymentsPartialWarning": "Einige Zahlungsdaten sind für bestimmte Schüler nicht verfügbar.",
+    "presencesPartialWarning": "Einige Anwesenheitsdaten sind für bestimmte Schüler nicht verfügbar.",
     "loadingHistory": "Lade deinen Verlauf...",
     "fullHistory": "Komplette Geschichte",
     "child": "Kind",
     "noPayment": "Keine Zahlung.",
     "dateAndTime": "Datum und Uhrzeit",
-    "noPresence": "Keine Punkte."
+    "noPresence": "Keine Anwesenheitseinträge."
   },
   "privacy": {
     "title": "Vertraulichkeitsrichtlinie",
