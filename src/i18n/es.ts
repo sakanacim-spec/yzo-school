@@ -923,12 +923,16 @@ export const es = {
     "studentsAvailable": "estudiante(s) disponible(s) en la base de datos",
     "noStudentsSynced": "⚠️ No hay estudiantes sincronizados - Contactar con la administración.",
     "historyLoadError": "No se puede cargar el historial.",
+    "paymentsLoadError": "No se pudieron cargar los pagos.",
+    "presencesLoadError": "No se pudo cargar la asistencia.",
+    "paymentsPartialWarning": "Algunos datos de pago no están disponibles para ciertos alumnos.",
+    "presencesPartialWarning": "Algunos datos de asistencia no están disponibles para ciertos alumnos.",
     "loadingHistory": "Cargando tu historial...",
     "fullHistory": "Historia completa",
     "child": "Niño",
     "noPayment": "Sin pago.",
     "dateAndTime": "Fecha y hora",
-    "noPresence": "Sin puntuaciones."
+    "noPresence": "Sin registros de asistencia."
   },
   "privacy": {
     "title": "Política de confidencialidad",

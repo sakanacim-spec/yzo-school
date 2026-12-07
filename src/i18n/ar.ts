@@ -923,12 +923,16 @@ export const ar = {
     "studentsAvailable": "الطالب/الطلاب المتوفرون في قاعدة البيانات",
     "noStudentsSynced": "⚠️ لا يوجد مزامنة للطلاب - تواصل مع الإدارة.",
     "historyLoadError": "غير قادر على تحميل السجل.",
+    "paymentsLoadError": "تعذر تحميل المدفوعات.",
+    "presencesLoadError": "تعذر تحميل سجلات الحضور.",
+    "paymentsPartialWarning": "بعض بيانات المدفوعات غير متوفرة لبعض الطلاب.",
+    "presencesPartialWarning": "بعض بيانات الحضور غير متوفرة لبعض الطلاب.",
     "loadingHistory": "جارٍ تحميل السجل الخاص بك...",
     "fullHistory": "التاريخ الكامل",
     "child": "طفل",
     "noPayment": "لا يوجد دفع.",
     "dateAndTime": "التاريخ والوقت",
-    "noPresence": "لا عشرات."
+    "noPresence": "لا توجد سجلات حضور."
   },
   "privacy": {
     "title": "سياسة السرية",

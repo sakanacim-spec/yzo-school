@@ -931,12 +931,16 @@ export const zh = {
     "studentsAvailable": "基地现有学生",
     "noStudentsSynced": "⚠️ 没有学生同步 - 联系管理人员。",
     "historyLoadError": "无法加载历史记录。",
+    "paymentsLoadError": "无法加载付款记录。",
+    "presencesLoadError": "无法加载考勤记录。",
+    "paymentsPartialWarning": "部分学生的部分付款数据暂不可用。",
+    "presencesPartialWarning": "部分学生的部分考勤数据暂不可用。",
     "loadingHistory": "正在加载您的历史记录...",
     "fullHistory": "完整的历史",
     "child": "孩子",
     "noPayment": "没有付款。",
     "dateAndTime": "日期和时间",
-    "noPresence": "没有分数。"
+    "noPresence": "没有考勤记录。"
   },
   "privacy": {
     "title": "保密政策",
