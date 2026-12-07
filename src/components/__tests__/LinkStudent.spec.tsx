@@ -160,6 +160,36 @@ describe('LinkStudent (liaison groupée) — transfert d’identité (P25-T.4b)'
         expect(onComplete).not.toHaveBeenCalled();
     });
 
+    it('409 IDENTITY_CONFLICT : message de conflit et confirmation retirée', async () => {
+        installFetchMock({
+            link: async () => transferRequiredResponse(),
+            transfer: async () => jsonResponse(409, { error: 'IDENTITY_CONFLICT' }),
+        });
+        await reachTransferPrompt();
+
+        fireEvent.click(screen.getByRole('button', { name: LABELS.confirm }));
+
+        await screen.findByText(LABELS.errConflict);
+        expect(screen.queryByText(LABELS.promptTitle)).toBeNull();
+        expect(onComplete).not.toHaveBeenCalled();
+    });
+
+    it('TRANSFER_REQUIRED incomplet ou code technique : aucune confirmation ni exposition brute', async () => {
+        const api = installFetchMock({
+            link: async () => jsonResponse(409, { error: 'TRANSFER_REQUIRED', studentId: STUDENT.id }),
+        });
+        render(<LinkStudent onComplete={onComplete} />);
+        fireEvent.change(screen.getByPlaceholderText(LABELS.bulkPlaceholder), { target: { value: 'Doe' } });
+        fireEvent.click(await screen.findByText(`${STUDENT.prenom} ${STUDENT.nom}`, {}, { timeout: 2000 }));
+        fireEvent.click(screen.getByRole('button', { name: bulkButtonName }));
+
+        await screen.findByText(LABELS.linkError);
+        expect(screen.queryByText('TRANSFER_REQUIRED')).toBeNull();
+        expect(screen.queryByText(LABELS.promptTitle)).toBeNull();
+        expect(api.transfer).not.toHaveBeenCalled();
+        expect(onComplete).not.toHaveBeenCalled();
+    });
+
     it('démontage (unmount) de LinkStudent avant 1500ms empêche le callback onComplete différé', async () => {
         installFetchMock({
             link: async () => transferRequiredResponse(),

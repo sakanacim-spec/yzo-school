@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useStore } from '../store/useStore';
 import { t, Language } from '../i18n';
 import { parentApi } from '../services/parentApi';
+import { resolveLinkError, resolveSafeLinkDisplayError, resolveTransferConfirmError } from '../utils/linkTransferError';
 import { Search, UserPlus, GraduationCap, X, Check, AlertCircle, Loader2 } from 'lucide-react';
 
 interface LinkStudentModalProps {
@@ -89,7 +90,8 @@ export const LinkStudentModal: React.FC<LinkStudentModalProps> = ({ isOpen, onCl
             setHasSearched(true);
         } catch (err: any) {
             console.error('Erreur recherche:', err);
-            setError(err.error || t(language as Language, 'parent.searchError') || "Erreur lors de la recherche. Vérifiez votre connexion.");
+            const fallback = t(language as Language, 'parent.searchError') || "Erreur lors de la recherche. Vérifiez votre connexion.";
+            setError(resolveSafeLinkDisplayError(err, fallback));
             setHasSearched(true);
         } finally {
             setLoading(false);
@@ -108,10 +110,12 @@ export const LinkStudentModal: React.FC<LinkStudentModalProps> = ({ isOpen, onCl
                 onClose();
             }, 1500);
         } catch (err: any) {
-            if (err.error === 'TRANSFER_REQUIRED' && err.studentId && err.target_student_global_id) {
-                setTransferPrompt({ studentId: err.studentId, globalId: err.target_student_global_id });
+            const fallback = t(language as Language, 'parent.linkError') || "Impossible de lier cet enfant.";
+            const outcome = resolveLinkError(err, fallback);
+            if (outcome.kind === 'transfer_required') {
+                setTransferPrompt(outcome.payload);
             } else {
-                setError(err.error || t(language as Language, 'parent.linkError') || "Impossible de lier cet enfant.");
+                setError(outcome.message);
             }
         } finally {
             setLinking(null);
@@ -135,15 +139,10 @@ export const LinkStudentModal: React.FC<LinkStudentModalProps> = ({ isOpen, onCl
                 setError("Erreur inattendue lors du transfert.");
             }
         } catch (err: any) {
-            const code = err.error || '';
-            if (code === 'IDENTITY_CONFLICT' || code === 'MAPPING_CONFLICT') {
-                setError("Conflit d'identité. Veuillez recommencer la recherche.");
+            const outcome = resolveTransferConfirmError(err);
+            setError(outcome.message);
+            if (outcome.clearPrompt) {
                 setTransferPrompt(null);
-            } else if (code === 'TARGET_NOT_OWNED' || code === 'DESTINATION_NOT_OWNED') {
-                setError("Vous n'avez pas l'autorisation de transférer cet enfant.");
-                setTransferPrompt(null);
-            } else {
-                setError("Erreur lors du transfert. Veuillez réessayer.");
             }
         } finally {
             setIsTransferring(false);

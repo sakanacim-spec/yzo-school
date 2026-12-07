@@ -67,7 +67,7 @@ describe('LinkStudentModal — transfert d’identité (P25-T.4b)', () => {
         expect(onSuccess).not.toHaveBeenCalled();
     });
 
-    it("n'affiche pas la confirmation si TRANSFER_REQUIRED est incomplet", async () => {
+    it("n'affiche pas la confirmation si TRANSFER_REQUIRED est incomplet et masque le code technique", async () => {
         const api = installFetchMock({
             link: async () => jsonResponse(409, { error: 'TRANSFER_REQUIRED', studentId: STUDENT.id }),
         });
@@ -75,9 +75,67 @@ describe('LinkStudentModal — transfert d’identité (P25-T.4b)', () => {
         fireEvent.change(screen.getByPlaceholderText(LABELS.modalPlaceholder), { target: { value: 'Doe' } });
         fireEvent.click(await screen.findByRole('button', { name: LABELS.linkBtn }, { timeout: 2000 }));
 
-        await screen.findByText('TRANSFER_REQUIRED');
+        await screen.findByText(LABELS.linkError);
+        expect(screen.queryByText('TRANSFER_REQUIRED')).toBeNull();
         expect(screen.queryByText(LABELS.promptTitle)).toBeNull();
         expect(api.transfer).not.toHaveBeenCalled();
+    });
+
+    it('erreur SQL/technique ou HTTP 500 sur liaison : reste une erreur sans exposer de fuite technique', async () => {
+        const api = installFetchMock({
+            link: async () => jsonResponse(500, { error: 'relation "students_test" does not exist (42P01)' }),
+        });
+        render(ui());
+        fireEvent.change(screen.getByPlaceholderText(LABELS.modalPlaceholder), { target: { value: 'Doe' } });
+        fireEvent.click(await screen.findByRole('button', { name: LABELS.linkBtn }, { timeout: 2000 }));
+
+        await screen.findByText(/erreur interne est survenue/i);
+        expect(screen.queryByText(/42P01/)).toBeNull();
+        expect(screen.queryByText(/students_test/)).toBeNull();
+        expect(screen.queryByText(LABELS.promptTitle)).toBeNull();
+        expect(api.transfer).not.toHaveBeenCalled();
+        expect(onSuccess).not.toHaveBeenCalled();
+    });
+
+    it('code technique inconnu ou identifiant invalide sur TRANSFER_REQUIRED : aucune confirmation ni exposition brute', async () => {
+        const api = installFetchMock({
+            link: async () =>
+                jsonResponse(409, {
+                    error: 'TRANSFER_REQUIRED',
+                    studentId: 12345 as any,
+                    target_student_global_id: GLOBAL_ID,
+                }),
+        });
+        api.link.mockResolvedValueOnce(jsonResponse(503, { error: 'UNKNOWN_TECH_CODE_XYZ' }));
+
+        render(ui());
+        fireEvent.change(screen.getByPlaceholderText(LABELS.modalPlaceholder), { target: { value: 'Doe' } });
+        const linkBtn = await screen.findByRole('button', { name: LABELS.linkBtn }, { timeout: 2000 });
+
+        // 1er essai : code technique inconnu
+        fireEvent.click(linkBtn);
+        await screen.findByText(LABELS.linkError);
+        expect(screen.queryByText('UNKNOWN_TECH_CODE_XYZ')).toBeNull();
+
+        // 2ème essai : TRANSFER_REQUIRED avec studentId de mauvais type (number)
+        fireEvent.click(await screen.findByRole('button', { name: LABELS.linkBtn }, { timeout: 2000 }));
+        await screen.findByText(LABELS.linkError);
+        expect(screen.queryByText(LABELS.promptTitle)).toBeNull();
+        expect(api.transfer).not.toHaveBeenCalled();
+    });
+
+    it('401 lors de la confirmation : purge le prompt et invite à se reconnecter', async () => {
+        installFetchMock({
+            link: async () => transferRequiredResponse(),
+            transfer: async () => jsonResponse(401, { error: 'UNAUTHORIZED' }),
+        });
+        await reachTransferPrompt();
+
+        fireEvent.click(screen.getByRole('button', { name: LABELS.confirm }));
+
+        await screen.findByText(/Session expirée ou invalide/i);
+        expect(screen.queryByText(LABELS.promptTitle)).toBeNull();
+        expect(onSuccess).not.toHaveBeenCalled();
     });
 
     it("annulation : ferme la confirmation sans appeler le transfert", async () => {

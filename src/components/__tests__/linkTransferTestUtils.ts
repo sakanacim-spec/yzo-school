@@ -82,6 +82,7 @@ export const LABELS = {
     cancel: t(fr, 'common.cancel') || 'Annuler',
     linkSuccess: t(fr, 'parent.linkSuccess') || 'Enfant lié avec succès !',
     bulkTransferSuccess: t(fr, 'parent.linkSuccess') || 'Enfant transféré avec succès !',
+    linkError: t(fr, 'parent.linkError') || 'Impossible de lier cet enfant.',
     linkSelectedPrefix: t(fr, 'parent.linkSelectedPrefix') || 'Lier les',
     promptTitle: 'Enfant déjà reconnu',
     confirm: 'Confirmer le transfert',
